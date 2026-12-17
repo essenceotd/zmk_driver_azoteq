@@ -9,7 +9,7 @@ This driver should work with any IQS5XX-based trackpad (TPS43 or TPS65).
 ## Features
 
 - Trackpad movement.
-- Touch reporting: finger contact is reported as `INPUT_BTN_TOUCH` (1 when one or more fingers are on the pad, 0 when all fingers are lifted).
+- Touch reporting (opt-in, `CONFIG_INPUT_TPS43_REPORT_TOUCH=y`): finger contact is reported as `INPUT_BTN_TOUCH` (1 when one or more fingers are on the pad, 0 when all fingers are lifted). Off by default because ZMK main's input listener treats `INPUT_BTN_TOUCH` as the left mouse button, which makes every touch a drag.
 - Single tap: registered as left click.
 - Two-finger tap: registered as right click.
 - Press and hold: registered as continuous left click (drag).

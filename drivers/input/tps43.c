@@ -402,7 +402,10 @@ static void tps43_work_handler(struct k_work *work) {
     if (is_touching != drv_data->touching) {
         drv_data->touching = is_touching;
         LOG_INF("Touch state changed: %s", is_touching ? "down" : "up");
+#if IS_ENABLED(CONFIG_INPUT_TPS43_REPORT_TOUCH)
+        /* ZMK main maps INPUT_BTN_TOUCH to the left mouse button, so this is opt-in. */
         input_report_key(dev, INPUT_BTN_TOUCH, is_touching ? 1 : 0, true, K_FOREVER);
+#endif
 
         if (is_touching) {
             drv_data->touch_start_ms = k_uptime_get();

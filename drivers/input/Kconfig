@@ -15,4 +15,14 @@ config INPUT_TPS43_INIT_PRIORITY
     help
       Device driver initialization priority.
 
+config INPUT_TPS43_REPORT_TOUCH
+    bool "Report finger contact as INPUT_BTN_TOUCH"
+    default n
+    help
+      Report INPUT_BTN_TOUCH (1 while any finger is on the pad, 0 when all
+      fingers lift). Off by default: since its Zephyr 4.1 move, ZMK's input
+      listener treats INPUT_BTN_TOUCH as the left mouse button, so with this
+      on the left button is held whenever the pad is touched. Touch tracking
+      used for tap detection works either way.
+
 endif # ZMK_SENSOR_TPS43
