@@ -206,6 +206,8 @@ struct tps43_config {
     bool press_and_hold;
     bool two_finger_tap;
     bool three_finger_tap;
+    bool tap_drag;
+    int16_t tap_drag_window;
     bool scroll;
     bool zoom;
     bool swipes;            
@@ -285,6 +287,14 @@ struct tps43_drv_data {
     int64_t touch_start_ms;
     int32_t touch_travel;
     uint8_t touch_max_fingers;
+
+    /* Software double-tap-and-hold drag: time of the last single tap, whether
+     * a tap-drag is holding the left button, and a short window after a quick
+     * second touch during which the chip's own tap report is ignored (the
+     * second click has already been sent). */
+    int64_t last_tap_ms;
+    bool tap_drag_active;
+    int64_t ignore_tap_until_ms;
 };
 
 int tps43_set_sleep(const struct device *dev, bool sleep);

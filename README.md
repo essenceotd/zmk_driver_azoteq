@@ -13,6 +13,7 @@ This driver should work with any IQS5XX-based trackpad (TPS43 or TPS65).
 - Single tap: registered as left click.
 - Two-finger tap: registered as right click.
 - Press and hold: registered as continuous left click (drag).
+- Double-tap-and-hold (opt-in, `tap-drag;` in the dts node): tap, then touch again within `tap-drag-window` ms (default 300) to hold the left button and drag until you lift. A quick second tap is still a double click.
 - Vertical and horizontal scrolling - Modern 'gesture based' two finger swiping
 - Left/right/up/down swipe send INPUT_BTN_WEST/EAST/NORTH/SOUTH events.  You can map them to other keys/actions as you wish in your dts file. (Either 3-finger or 1-finger directional swiping is supported)
 - Pinch-to-zoom (reported as movement on the INPUT_REL_MISC 'wheel' - you can add dts rules to map this to something your apps can understand)

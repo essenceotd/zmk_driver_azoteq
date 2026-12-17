@@ -130,6 +130,22 @@ properties:
       otherwise 250ms and 100 units. Independent of two-finger-tap, though
       enabling both gives right click on two fingers and middle on three.
 
+  tap-drag:
+    type: boolean
+    required: false
+    description: |
+      Double-tap-and-hold to drag: after a single tap, a finger that lands
+      again within tap-drag-window holds the left button until it lifts.
+      A quick second tap still gives a normal double click. Recognised in
+      software; needs single-tap. Works alongside press-and-hold.
+
+  tap-drag-window:
+    type: int
+    required: false
+    description: |
+      Milliseconds after a tap within which a new touch starts a tap drag.
+      Defaults to 300.
+
   scroll:
     type: boolean
     required: false

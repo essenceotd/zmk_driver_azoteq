@@ -411,6 +411,32 @@ static void tps43_work_handler(struct k_work *work) {
             drv_data->touch_start_ms = k_uptime_get();
             drv_data->touch_max_fingers = num_fingers;
             drv_data->touch_travel = 0;
+
+            // Double-tap-and-hold: a single finger landing again shortly after a
+            // tap holds the left button until it lifts.
+            if (config->tap_drag && num_fingers == 1 && !is_drag_active &&
+                drv_data->last_tap_ms != 0 &&
+                (drv_data->touch_start_ms - drv_data->last_tap_ms) <= config->tap_drag_window) {
+                LOG_INF("Tap then touch within %dms - TAP DRAG (HOLD LEFT BUTTON)",
+                        (int)(drv_data->touch_start_ms - drv_data->last_tap_ms));
+                drv_data->tap_drag_active = true;
+                drv_data->last_tap_ms = 0;
+                input_report_key(dev, INPUT_BTN_0, 1, true, K_FOREVER);
+            }
+        } else if (drv_data->tap_drag_active) {
+            int held_ms = (int)(k_uptime_get() - drv_data->touch_start_ms);
+            int max_ms = config->tap_time > 0 ? config->tap_time : TPS43_SW_TAP_TIME_MS;
+            int max_travel =
+                config->tap_distance > 0 ? config->tap_distance : TPS43_SW_TAP_DISTANCE;
+
+            LOG_INF("Tap drag end - RELEASE LEFT BUTTON");
+            drv_data->tap_drag_active = false;
+            input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);
+            // A quick second tap was a double click: the press/release above is
+            // the second click, so drop the chip's tap report for this touch.
+            if (held_ms <= max_ms && drv_data->touch_travel <= max_travel) {
+                drv_data->ignore_tap_until_ms = k_uptime_get() + max_ms;
+            }
         } else if (config->three_finger_tap && drv_data->touch_max_fingers >= 3) {
             int held_ms = (int)(k_uptime_get() - drv_data->touch_start_ms);
             int max_ms = config->tap_time > 0 ? config->tap_time : TPS43_SW_TAP_TIME_MS;
@@ -439,9 +465,21 @@ static void tps43_work_handler(struct k_work *work) {
         LOG_INF("Gestures: Single=0x%02X, Multi=0x%02X", gestures_events[0], gestures_events[1]);
 
         if (gestures_events[0] & TPS43_SINGLE_TAP) {
-            LOG_INF("Single tap → LEFT BUTTON");
-            input_report_key(dev, INPUT_BTN_0, 1, true, K_FOREVER);
-            input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);  
+            if (drv_data->tap_drag_active) {
+                // Quick second tap reported before the lift: the button is
+                // already down, so releasing it completes a double click.
+                LOG_INF("Single tap during tap drag → release (double click)");
+                drv_data->tap_drag_active = false;
+                input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);
+            } else if (k_uptime_get() < drv_data->ignore_tap_until_ms) {
+                LOG_INF("Single tap ignored (second click already sent)");
+                drv_data->ignore_tap_until_ms = 0;
+            } else {
+                LOG_INF("Single tap → LEFT BUTTON");
+                input_report_key(dev, INPUT_BTN_0, 1, true, K_FOREVER);
+                input_report_key(dev, INPUT_BTN_0, 0, true, K_FOREVER);
+                drv_data->last_tap_ms = k_uptime_get();
+            }
         }
         if (gestures_events[0] & (TPS43_SWIPE_UP | TPS43_SWIPE_DOWN | TPS43_SWIPE_LEFT | TPS43_SWIPE_RIGHT)) {
             LOG_INF("Single finger swipe");
@@ -459,7 +497,8 @@ static void tps43_work_handler(struct k_work *work) {
                 input_report_key(dev, INPUT_BTN_1, 0, true, K_FOREVER);
             }
         }
-        if ((gestures_events[0] & TPS43_PRESS_AND_HOLD) && (!(is_drag_active))) {
+        if ((gestures_events[0] & TPS43_PRESS_AND_HOLD) && !is_drag_active &&
+            !drv_data->tap_drag_active) {
             LOG_INF("Press and hold detected - DRAG (HOLD LEFT BUTTON)");
             // set internal drag flag and press left mouse button
             is_drag_active = true;
@@ -568,6 +607,9 @@ static int tps43_reset_values(const struct device *dev) {
     drv_data->device_ready = false;
     drv_data->initialized = false;
     drv_data->drag_active = false;
+    drv_data->tap_drag_active = false;
+    drv_data->last_tap_ms = 0;
+    drv_data->ignore_tap_until_ms = 0;
 
     LOG_INF("Values reset");
     return 0;
@@ -1467,6 +1509,8 @@ static int tps43_init(const struct device *dev) {
         .press_and_hold = DT_INST_PROP(inst, press_and_hold),                                        \
         .two_finger_tap = DT_INST_PROP(inst, two_finger_tap),                                        \
         .three_finger_tap = DT_INST_PROP(inst, three_finger_tap),                                    \
+        .tap_drag = DT_INST_PROP(inst, tap_drag),                                                    \
+        .tap_drag_window = DT_INST_PROP_OR(inst, tap_drag_window, 300),                              \
         .scroll = DT_INST_PROP(inst, scroll),                                                        \
         .zoom = DT_INST_PROP(inst, zoom),                                                            \
         .swipes = DT_INST_PROP(inst, swipes),                                                        \
